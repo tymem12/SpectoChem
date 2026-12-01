@@ -17,7 +17,7 @@ download_file() {
         return 0
     fi
 
-    echo "[INFO] Downloading ${url} ->${dest}"
+    echo "[INFO] Downloading ${url} -> ${dest}"
     if command -v curl >/dev/null 2>&1; then
         curl -fL --progress-bar "${url}" -o "${dest}"
     elif command -v wget >/dev/null 2>&1; then
@@ -38,39 +38,24 @@ TMQMG_STAR_PATH="${RAW_DIR}/tmqmg_star.csv"
 download_file "${TMQMG_STAR_URL}" "${TMQMG_STAR_PATH}"
 
 # -----------------------------------------------------------------------------
-# 2. Download tmQM geometries & metadata (tmqm_all.csv)
+# 2. Download raw tmQM geometry (.xyz) and property/metadata files
 # -----------------------------------------------------------------------------
-# TODO: Replace TMQM_ALL_URL with the verified download link for tmqm_all.csv
-TMQM_ALL_URL=""
-TMQM_ALL_PATH="${RAW_DIR}/tmqm_all.csv"
-
-if [[ -n "${TMQM_ALL_URL}" ]]; then
-    download_file "${TMQM_ALL_URL}" "${TMQM_ALL_PATH}"
-elif [[ ! -f "${TMQM_ALL_PATH}" ]]; then
-    echo "[TODO] Automated download URL for 'tmqm_all.csv' is not configured yet."
-    echo "       Please place 'tmqm_all.csv' manually at: ${TMQM_ALL_PATH}"
-    echo "       Then re-run this script to generate d-block splits."
-    exit 1
-else
-    echo "[INFO] Found existing ${TMQM_ALL_PATH}"
-fi
+# TMQM_RAW_DIR="${RAW_DIR}/tmqm_raw"
+# mkdir -p "${TMQM_RAW_DIR}"
+# download_file "<TMQM_XYZ_URL>" "${TMQM_RAW_DIR}/tmQM_X.xyz"
+# download_file "<TMQM_PROPS_URL>" "${TMQM_RAW_DIR}/tmQM_y.csv"
 
 # -----------------------------------------------------------------------------
-# 3. Split transition metal complexes into 3d / 4d / 5d blocks
-# Expected outputs:
-#   - ${BLOCKS_DIR}/3d.csv
-#   - ${BLOCKS_DIR}/4d.csv
-#   - ${BLOCKS_DIR}/5d.csv
+# 3. Merge tmQM .xyz geometries with metadata/properties -> tmqm_all.csv
 # -----------------------------------------------------------------------------
-SPLIT_SCRIPT="${REPO_ROOT}/scripts/split_tmc_blocks.py"
+echo "[INFO] Running scripts/merge_tmqm_all.py..."
+python "${REPO_ROOT}/scripts/merge_tmqm_all.py"
 
-if [[ -f "${SPLIT_SCRIPT}" ]]; then
-    echo "[INFO] Running ${SPLIT_SCRIPT}..."
-    python "${SPLIT_SCRIPT}"
-else
-    echo "[TODO] Split script not found at: ${SPLIT_SCRIPT}"
-    echo "       Once added, run: python scripts/split_tmc_blocks.py"
-    exit 1
-fi
+# -----------------------------------------------------------------------------
+# 4. Split transition metal complexes into 3d / 4d / 5d blocks
+# Outputs: ${BLOCKS_DIR}/{3d,4d,5d}.csv
+# -----------------------------------------------------------------------------
+echo "[INFO] Running scripts/split_tmc_blocks.py..."
+python "${REPO_ROOT}/scripts/split_tmc_blocks.py"
 
 echo "[DONE] Raw dataset preparation complete."
